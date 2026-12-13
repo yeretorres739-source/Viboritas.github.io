@@ -1,0 +1,456 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>La Aventura de la Viborita</title>
+
+<style>
+body {
+    background-color: #17251d;
+    color: white;
+    font-family: Arial;
+    text-align: center;
+}
+
+h1 {
+    color: #80e879;
+}
+
+#juego {
+    background-color: #263c30;
+    width: 540px;
+    margin: auto;
+    padding: 15px;
+    border-radius: 12px;
+}
+
+canvas {
+    background-color: #101b15;
+    border: 3px solid #80e879;
+}
+
+button {
+    background-color: #65b95e;
+    color: white;
+    border: none;
+    padding: 12px;
+    margin: 5px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+button:hover {
+    background-color: #428b3d;
+}
+
+#preguntas {
+    background-color: #344c3c;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+
+#opciones button {
+    display: block;
+    width: 90%;
+    margin: 8px auto;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🐍 La Viborita de Inglés :v</h1>
+<h3>El reto de Inglés</h3>
+
+<div id="juego">
+
+<p id="nivel">Level 1 - Modal Verbs</p>
+
+<p>
+Score: <span id="puntos">0</span> |
+Lives: <span id="vidas">3</span>
+</p>
+
+<canvas id="tablero" width="500" height="400"></canvas>
+
+<p>Usa las flechitas del Teclado para moverte :p .</p>
+
+<button onclick="iniciar()">START GAME</button>
+
+<div id="preguntas" style="display:none">
+
+<h3 id="numero"></h3>
+
+<p id="pregunta"></p>
+
+<div id="opciones"></div>
+
+<p id="mensaje"></p>
+
+</div>
+
+<h2 id="resultado"></h2>
+
+</div>
+
+<script>
+
+let canvas = document.getElementById("tablero");
+let ctx = canvas.getContext("2d");
+
+let tam = 20;
+
+let vibora = [];
+let comida = {};
+
+let dx = tam;
+let dy = 0;
+
+let puntos = 0;
+let vidas = 3;
+let actual = 0;
+
+let jugando = false;
+let esperando = false;
+
+let preguntas = [
+
+["You ___ wear a seatbelt.",
+["should","might","could"],0],
+
+["She ___ speak English.",
+["must","can","may"],1],
+
+["You ___ smoke here.",
+["mustn't","can","should"],0],
+
+["___ I open the window?",
+["May","Must","Does"],0],
+
+["You ___ study more.",
+["should","might","can"],0],
+
+["It ___ rain tomorrow.",
+["might","must","does"],0],
+
+["When I was young, I ___ swim.",
+["could","must","should"],0],
+
+
+["She ___ visited London.",
+["have","has","is"],1],
+
+["I ___ finished my homework.",
+["has","have","did"],1],
+
+["They have ___ eaten.",
+["already","since","for"],0],
+
+["Have you ___ been to Paris?",
+["ever","yet","since"],0],
+
+["He hasn't arrived ___.",
+["already","yet","ever"],1],
+
+["We have lived here ___ 2020.",
+["for","since","yet"],1],
+
+["She has ___ finished her work.",
+["just","never","yet"],0],
+
+
+["___ you like English?",
+["Do","Does","Is"],0],
+
+["___ she play soccer?",
+["Do","Does","Are"],1],
+
+["___ they go yesterday?",
+["Do","Did","Does"],1],
+
+["He ___ not like coffee.",
+["do","does","is"],1],
+
+["___ you watching TV?",
+["Are","Do","Did"],0],
+
+["She ___ studying now.",
+["is","do","does"],0]
+
+];
+
+function iniciar() {
+
+    vibora = [
+        {x: 200, y: 200},
+        {x: 180, y: 200},
+        {x: 160, y: 200}
+    ];
+
+    dx = tam;
+    dy = 0;
+
+    puntos = 0;
+    vidas = 3;
+    actual = 0;
+
+    jugando = true;
+    esperando = false;
+
+    document.getElementById("resultado").innerHTML = "";
+    document.getElementById("preguntas").style.display = "none";
+
+    actualizarDatos();
+    crearComida();
+    dibujar();
+
+    clearInterval(intervalo);
+    intervalo = setInterval(mover, 130);
+
+}
+
+let intervalo;
+
+function crearComida() {
+
+    comida = {
+        x: Math.floor(Math.random() * 25) * tam,
+        y: Math.floor(Math.random() * 20) * tam
+    };
+
+    if (vibora.some(p => p.x === comida.x && p.y === comida.y)) {
+        crearComida();
+    }
+
+}
+
+function dibujar() {
+
+    ctx.fillStyle = "#101b15";
+    ctx.fillRect(0,0,500,400);
+
+    ctx.fillStyle = "red";
+    ctx.fillRect(comida.x, comida.y, tam, tam);
+
+    vibora.forEach((p,i) => {
+
+        ctx.fillStyle = i === 0 ? "#a5ff72" : "#55bd55";
+
+        ctx.fillRect(p.x,p.y,tam-2,tam-2);
+
+    });
+
+}
+
+function mover() {
+
+    if (!jugando || esperando) return;
+
+    let cabeza = {
+        x: vibora[0].x + dx,
+        y: vibora[0].y + dy
+    };
+
+    if (
+        cabeza.x < 0 ||
+        cabeza.x >= 500 ||
+        cabeza.y < 0 ||
+        cabeza.y >= 400 ||
+        vibora.some(p => p.x === cabeza.x && p.y === cabeza.y)
+    ) {
+
+        perderVida();
+        return;
+
+    }
+
+    vibora.unshift(cabeza);
+
+    if (cabeza.x === comida.x && cabeza.y === comida.y) {
+
+        esperando = true;
+        mostrarPregunta();
+
+    } else {
+
+        vibora.pop();
+
+    }
+
+    dibujar();
+
+}
+
+document.addEventListener("keydown", function(e) {
+
+    if (!jugando || esperando) return;
+
+    if (e.key === "ArrowUp" && dy === 0) {
+        dx = 0;
+        dy = -tam;
+    }
+
+    else if (e.key === "ArrowDown" && dy === 0) {
+        dx = 0;
+        dy = tam;
+    }
+
+    else if (e.key === "ArrowLeft" && dx === 0) {
+        dx = -tam;
+        dy = 0;
+    }
+
+    else if (e.key === "ArrowRight" && dx === 0) {
+        dx = tam;
+        dy = 0;
+    }
+
+});
+
+function mostrarPregunta() {
+
+    let p = preguntas[actual];
+
+    let nivel = actual < 7 ? 1 : actual < 14 ? 2 : 3;
+
+    let nombre = nivel === 1 ? "Modal Verbs" :
+                 nivel === 2 ? "Present Perfect" :
+                 "Auxiliary Verbs";
+
+    document.getElementById("nivel").innerHTML =
+        "Level " + nivel + " - " + nombre;
+
+    document.getElementById("preguntas").style.display = "block";
+
+    document.getElementById("numero").innerHTML =
+        "Question " + (actual+1) + " / 20";
+
+    document.getElementById("pregunta").innerHTML = p[0];
+
+    document.getElementById("mensaje").innerHTML = "";
+
+    let opciones = document.getElementById("opciones");
+
+    opciones.innerHTML = "";
+
+    p[1].forEach((opcion,i) => {
+
+        let boton = document.createElement("button");
+
+        boton.innerHTML = opcion;
+
+        boton.onclick = function() {
+            responder(i);
+        };
+
+        opciones.appendChild(boton);
+
+    });
+
+}
+
+function responder(respuesta) {
+
+    if (respuesta === preguntas[actual][2]) {
+
+        puntos += 10;
+        actual++;
+
+        document.getElementById("preguntas").style.display = "none";
+
+        if (actual === 20) {
+            ganar();
+            return;
+        }
+
+        esperando = false;
+        crearComida();
+        actualizarDatos();
+        dibujar();
+
+    } else {
+
+        vidas--;
+
+        document.getElementById("mensaje").innerHTML =
+            "Incorrect! Try again.";
+
+        actualizarDatos();
+
+        if (vidas <= 0) {
+            perder();
+        }
+
+    }
+
+}
+
+function perderVida() {
+
+    vidas--;
+
+    actualizarDatos();
+
+    if (vidas <= 0) {
+        perder();
+        return;
+    }
+
+    vibora = [
+        {x: 200, y: 200},
+        {x: 180, y: 200},
+        {x: 160, y: 200}
+    ];
+
+    dx = tam;
+    dy = 0;
+
+    crearComida();
+    dibujar();
+
+}
+
+function actualizarDatos() {
+
+    document.getElementById("puntos").innerHTML = puntos;
+    document.getElementById("vidas").innerHTML = vidas;
+
+}
+
+function perder() {
+
+    jugando = false;
+    esperando = true;
+
+    clearInterval(intervalo);
+
+    document.getElementById("preguntas").style.display = "none";
+
+    document.getElementById("resultado").innerHTML =
+        "GAME OVER! Score: " + puntos;
+
+}
+
+function ganar() {
+
+    jugando = false;
+    esperando = true;
+
+    clearInterval(intervalo);
+
+    document.getElementById("preguntas").style.display = "none";
+
+    document.getElementById("nivel").innerHTML = "ALL LEVELS COMPLETED!";
+
+    document.getElementById("resultado").innerHTML =
+        "🏆 YOU WIN! Final score: " + puntos + " / 200";
+
+}
+
+</script>
+
+</body>
+</html>
